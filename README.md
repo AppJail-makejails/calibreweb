@@ -1,102 +1,104 @@
-# Calibre (web)
+# Calibre-Web
 
 Calibre-Web is a web app that offers a clean and intuitive interface for browsing, reading, and downloading eBooks using a valid Calibre database.
 
 github.com/janeczku/calibre-web
 
-<img src="https://i.ibb.co/nsDkhqY/calibre-web.png" width="30%" height="auto">
+<img src="https://raw.githubusercontent.com/janeczku/calibre-web/refs/heads/master/cps/static/icon.png" width="30%" height="auto" alt="Calibre-Web logo">
 
 ## How to use this Makejail
 
+### Application Setup
+
+WebUI can be found at `http://your-ip:8083` (from external hosts) or at `http://calibre-web:8083` (from the same host, provided you have [enabled DNS in AppJail](https://appjail.readthedocs.io/en/latest/networking/DNS/) and the jail is named `calibre-web`).
+
+On the initial setup screen, enter `/books` as your calibre library location.
+
+**Default admin login**: *Username*: `admin` *Password*: `admin123`
+
+If you lock yourself out or forget a password, you will need to specify the app.db similar to this: `appjail oci exec calibre-web cps -p /conf/app.db -s <user>:<pass>`. If you fail to specify the proper db, it will appear to succeed, but it will not work.
+
+[unrar](https://freshports.org/archivers/unrar) is included by default and needs to be set in the Calibre-Web admin page (`Basic Configuration:External Binaries`) with a path of `/usr/local/bin/unrar`.
+
+Ebook conversion is enabled by default utilising [Calibre](https://freshports.org/deskutils/calibre), this means if you don't require this feature the container isn't uneccessarily bloated but should you require it, it is easily available. To use this option, go to the Calibre-Web admin page (`Basic Configuration:External Binaries`) set the **Path to Calibre E-Book Converter** to `/usr/local/bin/ebook-convert` on versions 0.6.21 and lower. For 0.6.22 and higher, set the directory, `/usr/local/bin/` only.
+
+This image contains the [kepubify](https://freshports.org/textproc/kepubify) ebook conversion tool to convert epub to kepub. In the Calibre-Web admin page (`Basic Configuration:External Binaries`) set the **Path to Kepubify E-Book Converter** to `/usr/local/bin/kepubify`.
+
 ### Standalone
 
-```sh
-appjail makejail \
-    -j calibreweb \
-    -f gh+AppJail-makejails/calibreweb \
+```console
+$ mkdir -p /var/appjail-volumes/calibre-web/conf
+$ appjail oci run -Pd \
+    -o overwrite=force \
     -o virtualnet=":<random> default" \
     -o nat \
-    -o expose=8083
-appjail start calibreweb
+    -o fstab="/var/appjail-volumes/calibre-web/conf /conf" \
+    -o fstab="/path/to/your/calibre/library /books <pseudofs>" \
+    -e OAUTHLIB_RELAX_TOKEN_SCOPE=1 \ # See https://github.com/janeczku/calibre-web/issues/1472
+    -e TZ=UTC \
+    -e PUID=1000 \
+    -e PGID=1000 \
+    ghcr.io/appjail-makejails/calibreweb calibre-web
 ```
 
-### Deploy using appjail-director
-
-**appjail-director.yml**:
+### Deploy using `appjail-director`
 
 ```yaml
 options:
   - virtualnet: ':<random> default'
   - nat:
+  - container: 'boot args:--pull'
 
 services:
-  calibreweb:
-    name: calibreweb
+  calibre-web:
+    name: calibre-web
     makejail: gh+AppJail-makejails/calibreweb
+    volumes:
+      - conf: /conf
+      - books: /books
+    oci:
+      environment:
+        - PUID: 1000
+        - PGID: 1000
+        - TZ: UTC
+        # see https://github.com/janeczku/calibre-web/issues/1472
+        - OAUTHLIB_RELAX_TOKEN_SCOPE: 1
     options:
       - expose: 8083
-    volumes:
-      - conf: calibreweb-conf
-      - library: /library
-
-default_volume_type: '<volumefs>'
 
 volumes:
   conf:
-    device: .volumes/cw-conf
-  library:
-    device: .volumes/cw-library
-    type: nullfs
-    owner: 1001
-    group: 1001
+    device: /var/appjail-volumes/calibre-web/conf
+  books:
+    device: /path/to/your/calibre/library
 ```
-
-**.env**:
-
-```
-DIRECTOR_PROJECT=calibreweb
-```
-
-### Environment (stage: start)
-
-* `CALIBREWEB_ADDRESS` (default: `0.0.0.0`): Server IP-Address to listen.
 
 ### Arguments (stage: build)
 
-* `calibreweb_tag` (default: `14.3`): See [#tags](#tags).
-* `calibreweb_ajspec` (default: `gh+AppJail-makejails/calibreweb`): Entry point where the `appjail-ajspec(5)` file is located.
-* `calibreweb_download_metadata` (default: `1`): If set to `1`, the [metadata.db](https://github.com/janeczku/calibre-web/raw/master/library/metadata.db) database will be downloaded to the `/library` directory.
-* `calibreweb_admin_pass` (optional): Change the administrator password.
+* `calibreweb_from` (default: `ghcr.io/appjail-makejails/calibreweb`): Location of OCI image. See also [OCI Configuration](#oci-configuration).
+* `calibreweb_tag` (default: `latest`): OCI image tag. See also [OCI Configuration](#oci-configuration).
 
-### Check current status
+### Environment (OCI image)
 
-The custom stage `calibre_status` can be used to run `top(1)` to check the status of MeTube.
+* `PGID` (default: `1000`): Equivalent to `PUID` but for the Process Group ID.
+* `PUID` (default: `1000`): Process User ID for the container's main process, allowing you to match the owner of files written to mounted host volumes to your host system's user. Writable volumes are changed based on this environment variable.
 
-```sh
-appjail run -s calibre_status calibreweb
+## OCI Configuration
+
+```yaml
+build:
+  variants:
+    - tag: 15.1
+      containerfile: Containerfile
+      aliases: ["latest"]
+      default: true
+      args:
+        FREEBSD_RELEASE: "15.1"
+        PYVER: "312"
+        NO_PKGCLEAN: "1"
+      cache_dirs: ["pkgcache0:/var/cache/pkg"]
 ```
-
-### Log
-
-To view the log generated by the web application, run the custom stage `calibre_log`.
-
-```sh
-appjail run -s calibre_log calibreweb
-```
-
-### Volumes
-
-| Name            | Owner | Group | Perm | Type | Mountpoint  |
-| --------------- | ----- | ----- | ---- | ---- | ----------- |
-| calibreweb-conf | 1001  | 1001  |  -   |  -   | /conf       |
-
-## Tags
-
-| Tag    | Arch    | Version        | Type   |
-| ------ | ------- | -------------- | ------ |
-| `14.3` | `amd64` | `14.3-RELEASE` | `thin` |
-| `15` | `amd64` | `15` | `thin` |
 
 ## Notes
 
-* The environment variable `OAUTHLIB_RELAX_TOKEN_SCOPE` is set to `1` by default in stage `start`. See [janeczku/calibre-web/issues/1472](https://github.com/janeczku/calibre-web/issues/1472).
+1. The ideas present in the Docker image of Calibre-Web are taken into account for users who are familiar with it.
