@@ -1,5 +1,6 @@
 ARG calibreweb_from=ghcr.io/appjail-makejails/calibreweb
 ARG calibreweb_tag=latest
 
+OPTION container=boot
 OPTION overwrite=force
 OPTION from=${calibreweb_from}:${calibreweb_tag}
