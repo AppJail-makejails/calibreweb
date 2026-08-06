@@ -6,7 +6,7 @@ set -e
 
 create_user
 
-chown -R noroot:noroot /conf /books
+change_owner /conf /books
 
 if [ ! -f /conf/client_secrets.json ]; then
     echo "{}" > /conf/client_secrets.json
