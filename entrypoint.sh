@@ -21,7 +21,7 @@ if [ "$1" = "cps" ]; then
         su-exec noroot cps -d
 
         sqlite3 /conf/app.db <<EOS
-update settings set config_kepubifypath='/usr/bin/kepubify' where config_kepubifypath is NULL or LENGTH(config_kepubifypath)=0;
+update settings set config_kepubifypath='/usr/local/bin/kepubify' where config_kepubifypath is NULL or LENGTH(config_kepubifypath)=0;
 EOS
 
         info "Successfully set kepubify paths in '/conf/app.db'!"
