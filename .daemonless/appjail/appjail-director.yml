@@ -1,0 +1,25 @@
+options:
+  - virtualnet: ':<random> default'
+  - nat:
+services:
+  calibreweb:
+    options:
+      - container: 'args:--pull'
+      - expose: !ENV '${WEB_PORT}:8083 proto:tcp'
+    oci:
+      user: root
+      environment:
+        - PUID: !ENV '${PUID}'
+        - PGID: !ENV '${PGID}'
+        - UMASK: !ENV '${UMASK}'
+        - TZ: !ENV '${TZ}'
+    volumes:
+      - conf: /conf
+      - books: /books
+volumes:
+  conf:
+    device: !ENV '${CALIBREWEB_CONF_PATH}'
+    type: '<pseudofs>'
+  books:
+    device: !ENV '${BOOKS_PATH}'
+    type: '<pseudofs>'

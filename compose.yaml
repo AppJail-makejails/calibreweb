@@ -1,0 +1,45 @@
+services:
+  calibreweb:
+    image: ghcr.io/appjail-makejails/calibreweb:15.1
+    restart: unless-stopped
+    ports:
+      - 8083:8083/tcp
+    volumes:
+      - /containers/calibreweb/books:/books
+      - /containers/calibreweb/conf:/conf
+    environment:
+      TZ: ""
+      PGID: "1000"
+      PUID: "1000"
+      UMASK: "0022"
+x-daemonless:
+  title: Calibre-Web
+  description: Calibre-Web is a web app that offers a clean and intuitive interface for browsing, reading, and downloading eBooks using a valid Calibre database.
+  category: Media & Photos
+  upstream_url: https://github.com/janeczku/calibre-web
+  web_url: https://github.com/janeczku/calibre-web
+  appjail: true
+  docs:
+    ports:
+      "8083": Web UI
+    volumes:
+      /books:
+        desc: Calibre library (books and metadata.db)
+        level: primary
+      /conf:
+        desc: Application settings and databases
+        level: primary
+    env:
+      TZ:
+        desc: Timezone (IANA name)
+        level: options
+        optional: true
+      PGID:
+        desc: Equivalent to `PUID` but for the Process Group ID.
+        level: advanced
+      PUID:
+        desc: Process User ID for the container's main process, allowing you to match the owner of files written to mounted host volumes to your host system's user. Writable volumes are changed based on this environment variable.
+        level: advanced
+      UMASK:
+        desc: Override default umask setting.
+        level: advanced
