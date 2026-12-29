@@ -1,6 +1,6 @@
 services:
   calibreweb:
-    image: ghcr.io/appjail-makejails/calibreweb:15.1
+    image: ghcr.io/appjail-makejails/calibreweb:15.2
     restart: unless-stopped
     ports:
       - 8083:8083/tcp
